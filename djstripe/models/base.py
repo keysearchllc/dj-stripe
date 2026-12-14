@@ -769,6 +769,14 @@ class StripeModel(StripeBaseModel):
                         # but still present during sync. For example, if a refund is
                         # issued on a charge whose payment method has been deleted.
                         return None, False
+                    elif "Invalid subscription_item id" in str(
+                        e
+                    ) or "No such subscription_item" in str(e):
+                        # A plan change deletes the old subscription item, but
+                        # invoice lines billed before the change still point
+                        # at it. Stripe answers 404 without resource_missing.
+                        # Backport of upstream dj-stripe #2025.
+                        return None, False
                     else:
                         raise
                 should_expand = False
